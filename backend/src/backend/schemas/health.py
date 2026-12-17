@@ -3,7 +3,7 @@ from datetime import datetime
 from pydantic import Field
 
 from backend.core.config import get_settings
-from backend.models.models import AppBaseModel
+from backend.schemas.base import AppBaseModel
 
 
 class HealthResponse(AppBaseModel):
