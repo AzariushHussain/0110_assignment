@@ -4,7 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from backend.services.inquiries import NotFound
 
-from backend.api import auth, inquiries
+from backend.api import auth, inquiries, studios
 from backend.core.config import get_settings
 from backend.core.monitoring import get_logger
 from backend.schemas.health import HealthResponse
@@ -27,6 +27,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 app.include_router(auth.router)
 app.include_router(inquiries.router)
+app.include_router(studios.router)
 
 
 @app.get("/health")
