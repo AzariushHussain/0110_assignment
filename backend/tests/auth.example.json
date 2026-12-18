@@ -1,0 +1,10 @@
+{
+  "url": "http://127.0.0.1:8000",
+  "accounts": [
+    {"role":"client","id":1,"email":"a@example.org","phone":"1234567890","password":"fixture-A1!","inquiry_id":12},
+    {"role":"client","id":2,"email":"b@example.org","phone":"1234567891","password":"fixture-B2!","inquiry_id":11},
+    {"role":"studio","id":1,"email":"north@example.org","password":"fixture-N1!","inquiry_id":11},
+    {"role":"studio","id":2,"email":"south@example.org","password":"fixture-S2!","inquiry_id":12}
+  ],
+  "disabled": {"role":"client","email":"disabled@example.org","password":"fixture-D3!"}
+}
