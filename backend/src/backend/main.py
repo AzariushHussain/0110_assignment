@@ -1,47 +1,39 @@
-import time
-import os
 from contextlib import asynccontextmanager
 
-from backend.core.config import get_settings
-from backend.schemas.health import HealthResponse
-from dotenv import load_dotenv
-
-load_dotenv()
-
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from starlette.concurrency import run_in_threadpool
+from backend.services.inquiries import NotFound
+
+from backend.api import auth, inquiries
+from backend.core.config import get_settings
 from backend.core.monitoring import get_logger
+from backend.schemas.health import HealthResponse
 
 logger = get_logger()
 
-#Lifespan
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-
     settings = get_settings()
-
-    logger.info(f"Starting server", extra={
+    logger.info("Starting server", extra={
         "app_name": settings.app_name,
         "app_env": settings.app_env,
-        "app_version": settings.app_version
-        })
-
+        "app_version": settings.app_version,
+    })
     yield
+    logger.info("Shutting down server")
 
-    logger.info(f"Shutting down server")
 
-app = FastAPI(
-    lifespan=lifespan
-)
+app = FastAPI(lifespan=lifespan)
+app.include_router(auth.router)
+app.include_router(inquiries.router)
 
-@app.get("/health", response_model=HealthResponse)
-async def health():
 
-    settings = get_settings()
+@app.get("/health")
+async def health() -> HealthResponse:
+    return HealthResponse(status="healthy")
 
-    return HealthResponse(
-        status="healthy" ,
-        environment=settings.app_env,
-        version=settings.app_version,
-    )
+
+@app.exception_handler(NotFound)
+async def not_found(request: Request, exc: NotFound):
+    return JSONResponse({"detail": str(exc)}, status_code=404)
