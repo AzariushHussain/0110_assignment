@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "DM Sans Variable", Arial, sans-serif;
+  --font-serif: "Newsreader Variable", Georgia, serif;
+  --color-ink: #1a302b;
+  --color-brand: #194d40;
+  --color-sage: #e6efea;
+  --color-line: #d9dfda;
+  --color-muted: #677570;
+  --color-paper: #fbfaf6;
+  --breakpoint-xs: 26.3125rem;
+  --breakpoint-md: 46.3125rem;
+  --breakpoint-lg: 59.4375rem;
+}
+
+@layer base {
+  body {
+    @apply bg-paper font-sans text-[15px] leading-normal text-ink;
+  }
+  h1,
+  h2 {
+    @apply text-balance font-serif font-[460] leading-[1.12] tracking-[-0.04em];
+  }
+  h1 {
+    @apply text-4xl leading-[1.12] md:text-[clamp(40px,4vw,56px)];
+  }
+  h2 {
+    @apply text-[28px] md:text-[32px];
+  }
+  h3 {
+    @apply mb-3.5 text-[17px] font-bold;
+  }
+  small {
+    @apply block text-xs leading-normal font-normal text-muted;
+  }
+  button,
+  a {
+    @apply cursor-pointer touch-manipulation transition-colors;
+  }
+  button {
+    @apply inline-flex items-center justify-center gap-2.5 font-semibold hover:text-[#397764] disabled:cursor-default disabled:opacity-55;
+  }
+  :focus-visible {
+    @apply outline-3 outline-offset-3 outline-[#6bb49d];
+  }
+  svg.lucide {
+    @apply size-[19px] shrink-0 stroke-[1.7];
+  }
+  input,
+  select,
+  textarea {
+    @apply w-full min-w-0 rounded-[9px] border border-[#d1d9d4] bg-white px-3.5 py-3 text-base font-normal placeholder:text-[#89938e] md:text-[15px];
+  }
+  select {
+    @apply w-auto max-w-full cursor-pointer;
+  }
+  label {
+    @apply mt-5 mb-2 block text-sm leading-normal font-semibold;
+  }
+}
+
+@layer components {
+  .btn-primary,
+  .btn-secondary {
+    @apply inline-flex min-h-[46px] items-center justify-center gap-2.5 rounded-[9px] px-3.5 py-[11px] font-semibold md:px-5 md:py-3;
+  }
+  .btn-primary {
+    @apply bg-brand text-white hover:bg-[#103c30] hover:text-white;
+  }
+  .btn-secondary {
+    @apply border border-line bg-white hover:bg-sage hover:text-brand;
+  }
+  .icon-field {
+    @apply flex w-full min-w-0 items-center gap-3 rounded-[9px] border border-[#d1d9d4] bg-white px-4 text-muted focus-within:border-brand focus-within:ring-3 focus-within:ring-brand/7;
+  }
+  .icon-field input {
+    @apply h-[50px] border-0 bg-transparent p-0 text-ink outline-none;
+  }
+  .panel {
+    @apply overflow-hidden rounded-2xl border border-line bg-white;
+  }
+  .page-width {
+    @apply mx-auto w-[92%] max-w-[1240px];
+  }
+}
