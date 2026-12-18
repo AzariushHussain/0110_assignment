@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     app_env: str = "development"
     app_version: str = "0.1.0"
     database_url: str = ""
+    access_token_minutes: int = Field(default=15, gt=0)
+    refresh_token_days: int = Field(default=7, gt=0)
     jwt_secret: SecretStr = Field(default_factory=lambda: SecretStr(token_urlsafe(32)), min_length=32)
 
     @field_validator("database_url")

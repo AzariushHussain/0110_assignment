@@ -93,5 +93,5 @@ def client(db, monkeypatch):
             yield session
 
     monkeypatch.setitem(app.dependency_overrides, get_session, test_session)
-    with TestClient(app) as http:
+    with TestClient(app, base_url="https://testserver") as http:
         yield http

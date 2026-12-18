@@ -2,15 +2,15 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload, selectinload
 
 from backend.models import Inquiry, InquiryStatus, Sender, Studio
-from backend.schemas.auth import Profile
+from backend.schemas.auth import Identity
 
 
-def owned(user: Profile):
+def owned(user: Identity):
     owner = Inquiry.client_id if user.role == Sender.CLIENT else Inquiry.studio_id
     return select(Inquiry).where(owner == user.id)
 
 
-def inbox(db: Session, user: Profile, status: InquiryStatus | None, limit: int, offset: int):
+def inbox(db: Session, user: Identity, status: InquiryStatus | None, limit: int, offset: int):
     query = owned(user).options(joinedload(Inquiry.studio))
     if status:
         query = query.where(Inquiry.status == status)
@@ -19,7 +19,7 @@ def inbox(db: Session, user: Profile, status: InquiryStatus | None, limit: int, 
     ).all()
 
 
-def find(db: Session, user: Profile, inquiry_id: int, *, lock: bool = False):
+def find(db: Session, user: Identity, inquiry_id: int, *, lock: bool = False):
     query = owned(user).where(Inquiry.id == inquiry_id)
     if lock:
         query = query.with_for_update()

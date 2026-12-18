@@ -13,12 +13,16 @@ class Login(BaseModel):
 
 class Token(BaseModel):
     access_token: str
+    expires_in: int
     token_type: str = "bearer"
 
 
-class Profile(BaseModel):
+class Identity(BaseModel):
     role: Sender
     id: int
+
+
+class Profile(Identity):
     name: str
     email: str
     last_login_at: datetime | None

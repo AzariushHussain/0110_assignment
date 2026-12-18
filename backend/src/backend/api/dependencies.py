@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from backend.core.database import get_session
 from backend.models import Sender
-from backend.schemas.auth import Profile
+from backend.schemas.auth import Identity
 from backend.services.auth import authenticate
 
 Database = Annotated[Session, Depends(get_session)]
@@ -17,14 +17,14 @@ def unauthorized():
     return HTTPException(401, "Invalid credentials", headers={"WWW-Authenticate": "Bearer"})
 
 
-def current_user(db: Database, credentials: HTTPAuthorizationCredentials | None = Depends(bearer)):
-    user = authenticate(db, credentials.credentials) if credentials else None
+def current_user(credentials: HTTPAuthorizationCredentials | None = Depends(bearer)):
+    user = authenticate(credentials.credentials) if credentials else None
     if not user:
         raise unauthorized()
     return user
 
 
-User = Annotated[Profile, Depends(current_user)]
+User = Annotated[Identity, Depends(current_user)]
 
 
 def require_role(role: Sender):
@@ -36,5 +36,5 @@ def require_role(role: Sender):
     return check
 
 
-ClientUser = Annotated[Profile, Depends(require_role(Sender.CLIENT))]
-StudioUser = Annotated[Profile, Depends(require_role(Sender.STUDIO))]
+ClientUser = Annotated[Identity, Depends(require_role(Sender.CLIENT))]
+StudioUser = Annotated[Identity, Depends(require_role(Sender.STUDIO))]
