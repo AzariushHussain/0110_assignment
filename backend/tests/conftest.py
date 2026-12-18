@@ -1,20 +1,15 @@
 import json
-import os
-import subprocess
-import sys
 from pathlib import Path
 from uuid import uuid4
 
 import pytest
 from alembic import command
 from alembic.config import Config
-from dotenv import load_dotenv
 from fastapi.testclient import TestClient
-from sqlalchemy import URL, create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.schema import CreateSchema
 
-from backend.core.database import get_session
+from backend.core.database import get_engine, get_session
 from backend.main import app
 from backend.models import Client, Inquiry, ProjectType, Studio
 from backend.services.auth import hasher
@@ -22,51 +17,33 @@ from backend.services.auth import hasher
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def database_url():
-    load_dotenv(ROOT / ".env")
-    url = os.getenv("DATABASE_URL")
-    if not url:
-        host = os.getenv("POSTGRES_HOST")
-        if not host and sys.platform == "linux" and "microsoft" in os.uname().release.lower():
-            # Docker Desktop publishes Compose ports on the Windows host.
-            route = subprocess.check_output(["ip", "route", "show", "default"], text=True).split()
-            if route[1:2] == ["via"]:
-                host = route[2]
-        return URL.create(
-            "postgresql+psycopg", username=os.environ["POSTGRES_USER"],
-            password=os.environ["POSTGRES_PASSWORD"], database=os.environ["POSTGRES_DB"],
-            host=host or "127.0.0.1",
-            port=int(os.getenv("POSTGRES_PORT", "5432")),
-        ).render_as_string(hide_password=False)
-    if url.startswith(("postgres://", "postgresql://")):
-        return "postgresql+psycopg://" + url.split("://", 1)[1]
-    return url
-
-
 @pytest.fixture(scope="session")
 def database():
-    url = database_url()
-    engine = create_engine(url)
-    schema = "test_" + uuid4().hex
-    with pytest.MonkeyPatch.context() as env, engine.connect() as conn:
-        env.setenv("DATABASE_URL", url)
+    with pytest.MonkeyPatch.context() as env:
         env.setenv("APP_ENV", "test")
         env.setenv("JWT_SECRET", uuid4().hex)
-        # PostgreSQL rolls back the schema itself, even on disconnect.
-        transaction = conn.begin()
-        try:
-            conn.execute(CreateSchema(schema))
-            conn.exec_driver_sql(f"SET LOCAL search_path TO {schema}")
-            cfg = Config(str(ROOT / "alembic.ini"))
-            cfg.set_main_option("script_location", str(ROOT / "alembic"))
-            cfg.set_main_option("path_separator", "os")
-            cfg.attributes["connection"] = conn
-            command.upgrade(cfg, "head")
-            yield conn
-        finally:
-            transaction.rollback()
-            assert conn.exec_driver_sql("SELECT to_regnamespace(%s)", (schema,)).scalar() is None
-    engine.dispose()
+        engine = get_engine()
+        with engine.connect() as conn:
+            yield from migrated_schema(conn)
+        engine.dispose()
+
+
+def migrated_schema(conn):
+    schema = "test_" + uuid4().hex
+    # PostgreSQL rolls back the schema itself, even on disconnect.
+    transaction = conn.begin()
+    try:
+        conn.execute(CreateSchema(schema))
+        conn.exec_driver_sql(f"SET LOCAL search_path TO {schema}")
+        cfg = Config(str(ROOT / "alembic.ini"))
+        cfg.set_main_option("script_location", str(ROOT / "alembic"))
+        cfg.set_main_option("path_separator", "os")
+        cfg.attributes["connection"] = conn
+        command.upgrade(cfg, "head")
+        yield conn
+    finally:
+        transaction.rollback()
+        assert conn.exec_driver_sql("SELECT to_regnamespace(%s)", (schema,)).scalar() is None
 
 
 @pytest.fixture

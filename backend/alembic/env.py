@@ -1,4 +1,4 @@
-import os
+from backend.core.config import get_settings
 from logging.config import fileConfig
 
 from backend.models import Base
@@ -18,9 +18,7 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 target_metadata = Base.metadata
-url = os.environ["DATABASE_URL"]
-if url.startswith(("postgres://", "postgresql://")):
-    url = "postgresql+psycopg://" + url.split("://", 1)[1]
+url = get_settings().database_url
 config.set_main_option("sqlalchemy.url", url.replace("%", "%%"))
 
 def run_migrations_offline() -> None:
