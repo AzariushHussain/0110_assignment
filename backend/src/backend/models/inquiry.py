@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, Enum, ForeignKey, Index, String, select
+from sqlalchemy import CheckConstraint, Enum, ForeignKey, Index, String, func, select
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .base import Record
@@ -38,12 +38,25 @@ class Inquiry(Record):
         server_default="new",
     )
     contact_shared_at: Mapped[datetime | None]
+    first_replied_at: Mapped[datetime | None]
 
     studio: Mapped[Studio] = relationship(back_populates="inquiries")
     client: Mapped[Client] = relationship(back_populates="inquiries")
     messages: Mapped[list[Message]] = relationship(
         back_populates="inquiry", order_by="(Message.created_at, Message.id)"
     )
+
+    @classmethod
+    def median_first_reply(cls, studio_id: int):
+        """Return a query for the median reply interval, or NULL if none qualify."""
+        now = func.now()
+        return select(
+            func.percentile_cont(0.5).within_group(cls.first_replied_at - cls.created_at)
+        ).where(
+            cls.studio_id == studio_id,
+            cls.created_at.between(now - timedelta(days=30), now),
+            cls.first_replied_at.is_not(None),
+        )
 
     @classmethod
     def shared_contact(cls, inquiry_id: int, studio_id: int):
