@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pathlib import Path
 from secrets import token_urlsafe
 
 from pydantic import Field, SecretStr, field_validator, model_validator
@@ -6,7 +7,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore", env_ignore_empty=True)
+    model_config = SettingsConfigDict(
+        env_file=Path(__file__).resolve().parents[3] / ".env",
+        extra="ignore",
+        env_ignore_empty=True,
+    )
 
     app_name: str = "My FastAPI App"
     app_env: str = "development"

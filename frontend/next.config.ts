@@ -7,6 +7,7 @@ const config: NextConfig = {
       "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" },
     },
   },
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   devIndicators: false,
   async rewrites() {
     return ["/auth/:path*", "/inquiries", "/inquiries/:path*", "/studios"].map(
