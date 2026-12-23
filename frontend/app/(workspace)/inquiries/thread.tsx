@@ -40,11 +40,11 @@ export function Thread({
   useEffect(() => {
     if (box.current) box.current.scrollTop = box.current.scrollHeight;
   }, [d?.messages.length]);
-  async function update(path: string, body?: object) {
+  async function update(path: string, method: "POST" | "PATCH" | "DELETE", body?: object) {
     setFailure("");
     setBusy(true);
     try {
-      await api(base + "/" + path, path === "status" ? "PATCH" : "POST", body);
+      await api(base + "/" + path, method, body);
       if (path === "messages") setDraft("");
       changed();
     } catch (err) {
@@ -73,7 +73,7 @@ export function Thread({
             aria-label="Inquiry status"
             disabled={busy}
             value={d.status}
-            onChange={(e) => update("status", { status: e.target.value })}
+            onChange={(e) => update("status", "PATCH", { status: e.target.value })}
           >
             {Object.entries(statuses).map(([k, v]) => (
               <option key={k} value={k}>
@@ -114,9 +114,18 @@ export function Thread({
             "Client contact details are private"
           )
         ) : d.contact_shared_at ? (
-          "Contact details shared"
+          <>
+            Contact details shared
+            <button
+              className="ml-auto underline"
+              disabled={busy}
+              onClick={() => update("share-contact", "DELETE")}
+            >
+              Stop sharing contact details
+            </button>
+          </>
         ) : (
-          <button onClick={() => setConfirm(true)}>
+          <button disabled={busy} onClick={() => setConfirm(true)}>
             Share my contact details <ArrowUpRight />
           </button>
         )}
@@ -162,7 +171,7 @@ export function Thread({
         className="flex items-center gap-2.5"
         onSubmit={(e) => {
           e.preventDefault();
-          if (draft.trim() && !busy) update("messages", { body: draft.trim() });
+          if (draft.trim() && !busy) update("messages", "POST", { body: draft.trim() });
         }}
       >
         <input
@@ -185,12 +194,13 @@ export function Thread({
           <h2 id="modal-title">Share contact details?</h2>
           <p>
             {studioName ?? "This studio"} will see your email ({profile.email})
-            and phone number on this inquiry. This cannot be undone.
+            and phone number on this inquiry. You can stop sharing at any time,
+            but the studio may keep details it has already saved.
           </p>
           <button
             className="btn-primary w-full"
             disabled={busy}
-            onClick={() => update("share-contact")}
+            onClick={() => update("share-contact", "POST")}
           >
             Share details
           </button>
