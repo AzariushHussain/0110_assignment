@@ -50,6 +50,17 @@ class TestInbox:
             with pytest.raises(InvalidRequestError):
                 getattr(second.client, field)
 
+    def test_clearing_contact_shared_at_hides_contact_from_studio(self):
+        inquiry = self.brief()
+        query = Inquiry.shared_contact(inquiry.id, self.studio.id)
+        inquiry.contact_shared_at = datetime.now(timezone.utc)
+        self.db.flush()
+        assert tuple(self.db.execute(query).one()) == ("alex@example.org", "1234567890")
+
+        inquiry.contact_shared_at = None
+        self.db.flush()
+        assert self.db.execute(query).one_or_none() is None
+
     def test_first_reply_and_rolling_median(self):
         first, second, unanswered, old = [self.brief() for _ in range(4)]
         first.created_at -= timedelta(hours=2)
