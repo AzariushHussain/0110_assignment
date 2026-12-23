@@ -61,6 +61,13 @@ def share_contact(db: Session, user: Identity, inquiry_id: int):
     return inquiry
 
 
+def revoke_contact(db: Session, user: Identity, inquiry_id: int):
+    inquiry = get_owned(db, user, inquiry_id, lock=True)
+    inquiry.contact_shared_at = None
+    db.commit()
+    return inquiry
+
+
 def update_status(db: Session, user: Identity, inquiry_id: int, status: InquiryStatus):
     inquiry = get_owned(db, user, inquiry_id, lock=True)
     inquiry.status = status

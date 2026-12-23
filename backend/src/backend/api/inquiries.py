@@ -48,6 +48,11 @@ def share_contact(inquiry_id: InquiryId, db: Database, user: ClientUser) -> Summ
     return inquiries.share_contact(db, user, inquiry_id)
 
 
+@router.delete("/{inquiry_id}/share-contact")
+def revoke_contact(inquiry_id: InquiryId, db: Database, user: ClientUser) -> Summary:
+    return inquiries.revoke_contact(db, user, inquiry_id)
+
+
 @router.patch("/{inquiry_id}/status")
 def update_status(inquiry_id: InquiryId, data: StatusUpdate, db: Database, user: StudioUser) -> Summary:
     return inquiries.update_status(db, user, inquiry_id, data.status)

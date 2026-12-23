@@ -309,6 +309,16 @@ curl -sS -X POST "$API/inquiries/$ID/share-contact" -H "Authorization: Bearer $T
 }
 ```
 
+### DELETE /inquiries/{id}/share-contact
+
+The client who owns the inquiry can revoke contact sharing without deleting the inquiry or its messages.
+
+```bash
+curl -sS -X DELETE "$API/inquiries/$ID/share-contact" -H "Authorization: Bearer $TOKEN"
+```
+
+Returns 200 with the inquiry summary and `contact_shared_at` set to `null`, even if sharing was already off. Subsequent studio requests for the inquiry return `contact: null`. Studios receive 403 and other clients receive 404 when attempting to revoke sharing.
+
 ### POST /auth/logout
 
 ```bash

@@ -3,8 +3,6 @@ from datetime import datetime, timezone
 
 import pytest
 
-from backend.models import Inquiry
-
 
 class TestAuth:
     @pytest.fixture(autouse=True)
@@ -83,7 +81,7 @@ class TestAuth:
                     for value in (client["email"], client["phone"]):
                         assert value not in json.dumps([listing, detail])
 
-    def test_write_inquiry_and_share_contact(self, db):
+    def test_write_inquiry_and_share_contact(self):
         client = next(a for a in self.accounts if a["role"] == "client")
         studio, other = [a for a in self.accounts if a["role"] == "studio"][:2]
         owner = self.token_for(client)
@@ -112,14 +110,20 @@ class TestAuth:
         contact = self.api(path, token=recipient)["contact"]
         assert contact == {k: client[k] for k in ("email", "phone")}
 
-        db.get(Inquiry, inquiry["id"]).contact_shared_at = None
-        db.flush()
+        sharing = path + "/share-contact"
+        other_client = next(a for a in self.accounts if a["role"] == "client" and a != client)
+        self.api(sharing, token=recipient, method="DELETE", expected=403)
+        self.api(sharing, token=self.token_for(other_client), method="DELETE", expected=404)
+        assert self.api(path, token=recipient)["contact"] == contact
+        revoked = self.api(sharing, token=owner, method="DELETE")
+        assert revoked["contact_shared_at"] is None
         detail = self.api(path, token=recipient)
         assert detail["contact_shared_at"] is None
         assert detail["contact"] is None
         payload = json.dumps(detail)
         assert client["email"] not in payload
         assert client["phone"] not in payload
+        assert self.api(sharing, token=owner, method="DELETE")["contact_shared_at"] is None
 
         change = {"status": "proposal_sent"}
         self.api(path + "/status", token=owner, method="PATCH", body=change, expected=403)
